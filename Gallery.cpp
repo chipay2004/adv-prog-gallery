@@ -2,7 +2,9 @@
 #include <string>
 #include "MemoryAccess.h"
 #include "AlbumManager.h"
+#include <time.h> 
 
+#define NAME "Yanir Davidov"
 
 int getCommandNumberFromUser()
 {
@@ -36,9 +38,9 @@ int main(void)
 	// initialize album manager
 	AlbumManager albumManager(dataAccess);
 
-
 	std::string albumName;
 	std::cout << "Welcome to Gallery!" << std::endl;
+	printDetails();
 	std::cout << "===================" << std::endl;
 	std::cout << "Type " << HELP << " to a list of all supported commands" << std::endl;
 	
@@ -52,6 +54,14 @@ int main(void)
 		}
 	} 
 	while (true);
+}
+
+void printDetails()
+{
+	time_t givemetime = time(NULL);
+
+	std::cout << NAME << std::endl;
+	std::cout << ctime(&givemetime) << std::endl;
 }
 
 
