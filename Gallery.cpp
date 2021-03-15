@@ -5,6 +5,7 @@
 #include <time.h> 
 
 #define NAME "Yanir Davidov"
+void printDetails();
 
 int getCommandNumberFromUser()
 {
