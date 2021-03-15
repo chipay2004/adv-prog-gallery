@@ -27,6 +27,7 @@ private:
 	void createAlbum();
 	void openAlbum();
 	void closeAlbum();
+	//void closeAlbum();
 	void deleteAlbum();
 	void listAlbums();
 	void listAlbumsOfUser();
