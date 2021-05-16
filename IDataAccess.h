@@ -46,4 +46,17 @@ public:
 	virtual bool open() = 0;
 	virtual void close() = 0;
 	virtual void clear() = 0;
+
+	private:
+	std::list<Album> m_albums;
+	std::list<User> m_users;
+
+	auto getAlbumIfExists(const std::string& albumName);
+
+	Album createDummyAlbum(const User& user);
+	void cleanUserData(const User& userId);
+
+	bool createTable(std::string sqlStatement, sqlite3* db);
+
+	sqlite3* db;
 };

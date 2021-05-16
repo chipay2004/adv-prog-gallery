@@ -6,6 +6,8 @@
 
 #define NAME "Yanir Davidov"
 
+void printDetails();
+
 int getCommandNumberFromUser()
 {
 	std::string message("\nPlease enter any command(use number): ");

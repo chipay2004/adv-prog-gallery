@@ -1,10 +1,12 @@
 ﻿#include <map>
 #include <algorithm>
-
+#include <string>
 #include "ItemNotFoundException.h"
 #include "MemoryAccess.h"
+#include "sqlite3.h"
+#include "io.h"
 
-
+using std::string;
 
 void MemoryAccess::printAlbums() 
 {
@@ -20,24 +22,14 @@ void MemoryAccess::printAlbums()
 
 bool MemoryAccess::open()
 {
-	// create some dummy albums
-	for (int i=0; i<5; ++i) {
-		// create some dummy users
-		std::stringstream name("User_"+std::to_string(i));
-
-		User user(i, name.str());
-		createUser(user);
-
-		m_albums.push_back(createDummyAlbum(user));
-	}
-
-	return true;
+		return 0;
 }
 
 void MemoryAccess::clear()
 {
 	m_users.clear();
 	m_albums.clear();
+	
 }
 
 auto MemoryAccess::getAlbumIfExists(const std::string & albumName)
@@ -69,20 +61,36 @@ Album MemoryAccess::createDummyAlbum(const User& user)
 	return album;
 }
 
+bool MemoryAccess::createTable(std::string sqlStatement, sqlite3* db)
+{
+	int res = sqlite3_exec(db, sqlStatement.c_str(), nullptr, nullptr, nullptr);
+	if (res != SQLITE_OK)
+		return false;
+	return true;
+}
+
 const std::list<Album> MemoryAccess::getAlbums() 
 {
+	std::string sql;
+	
+
 	return m_albums;
+
 }
 
 const std::list<Album> MemoryAccess::getAlbumsOfUser(const User& user) 
 {	
 	std::list<Album> albumsOfUser;
-	for (const auto& album: m_albums) {
-		if (album.getOwnerId() == user.getId()) {
+	for (auto& album: m_albums)
+	{
+		if (album.getOwnerId() == user.getId())
+		{
 			albumsOfUser.push_back(album);
 		}
 	}
+	
 	return albumsOfUser;
+
 }
 
 void MemoryAccess::createAlbum(const Album& album)
@@ -92,10 +100,28 @@ void MemoryAccess::createAlbum(const Album& album)
 
 void MemoryAccess::deleteAlbum(const std::string& albumName, int userId)
 {
-	for (auto iter = m_albums.begin(); iter != m_albums.end(); iter++) {
-		if ( iter->getName() == albumName && iter->getOwnerId() == userId ) {
+	for (auto iter = m_albums.begin(); iter != m_albums.end(); iter++) 
+	{
+		if ( iter->getName() == albumName && iter->getOwnerId() == userId )
+		{
+			
+			std::string sql = "delete from albums where name = '";
+			sql += albumName;
+			sql += "'";
+			int res = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
+
+			
+			auto it = iter->getPictures();
+			for (auto i = it.begin(); i != it.end(); i++)
+			{
+				std::string sql = "delete from pictures where name = '";
+				sql += i->getName();
+				sql += "'";
+				int res = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
+			}
+			
 			iter = m_albums.erase(iter);
-			return;
+			
 		}
 	}
 }
@@ -124,8 +150,35 @@ Album MemoryAccess::openAlbum(const std::string& albumName)
 void MemoryAccess::addPictureToAlbumByName(const std::string& albumName, const Picture& picture) 
 {
 	auto result = getAlbumIfExists(albumName);
+	
+	if (!(*result).doesPictureExists(picture.getName()))
+	{
+		std::string sql = "Insert into pictures values(name, location, creation_date, album_id) (";
+		sql += "'";
+		sql += picture.getName();
+		sql += "'";
+		sql += ",";
 
-	(*result).addPicture(picture);
+		sql += "'";
+		sql += picture.getPath();
+		sql += "'";
+		sql += ",";
+
+
+		sql += "'";
+		sql += picture.getCreationDate();
+		sql += "'";
+		sql += ",";
+
+		sql += "'";
+		//sql += 
+
+		sql += "'";
+		sql += ");";
+		(*result).addPicture(picture);
+	}
+		
+
 }
 
 void MemoryAccess::removePictureFromAlbumByName(const std::string& albumName, const std::string& pictureName) 
@@ -138,20 +191,40 @@ void MemoryAccess::removePictureFromAlbumByName(const std::string& albumName, co
 void MemoryAccess::tagUserInPicture(const std::string& albumName, const std::string& pictureName, int userId)
 {
 	auto result = getAlbumIfExists(albumName);
-
 	(*result).tagUserInPicture(userId, pictureName);
+	std::string sql = "Insert into tags values(";
+	sql += "'";
+	sql += (*result).getPicture(pictureName).getId();
+	sql += "'";
+	sql += ",";
+
+	sql += "'";
+	sql += std::to_string(userId);
+	sql += "'";
+	sql +=");";
+	int res = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
+
+
 }
 
 void MemoryAccess::untagUserInPicture(const std::string& albumName, const std::string& pictureName, int userId)
 {
 	auto result = getAlbumIfExists(albumName);
-
 	(*result).untagUserInPicture(userId, pictureName);
+	std::string sql = "delete from tags where user_id = '";
+	sql += std::to_string(userId);
+	sql += "'";
+	sql += " and picture_id = ";
+	sql += std::to_string((*result).getPicture(pictureName).getId());
+	sql += "';";
+	int res = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
 }
 
-void MemoryAccess::closeAlbum(Album& ) 
+void MemoryAccess::closeAlbum(Album& pAlbum) 
 {
 	// basically here we would like to delete the allocated memory we got from openAlbum
+
+	
 }
 
 // ******************* User ******************* 
@@ -177,18 +250,42 @@ User MemoryAccess::getUser(int userId) {
 void MemoryAccess::createUser(User& user)
 {
 	m_users.push_back(user);
+	
+	std::string sql = "Insert into users values(name) ('";
+	sql += user.getName();
+	sql += "');";
+	int res = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
 }
 
 void MemoryAccess::deleteUser(const User& user)
 {
-	if (doesUserExists(user.getId())) {
-	
+	if (doesUserExists(user.getId()))
+	{
+		std::string sql = "delete from users where name = '";
+		sql += user.getName();
+		sql += "';";
+		int res = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr);
+		std::list<Album>::iterator it = this->m_albums.begin();
+		for (it; it != this->m_albums.end();)
+		{
+			if (it->getOwnerId() == user.getId())
+			{
+				this->m_albums.remove(*it);
+				it = this->m_albums.begin();
+			}
+			else
+			{
+				it++;
+			}
+		}
+		
 		for (auto iter = m_users.begin(); iter != m_users.end(); ++iter) {
 			if (*iter == user) {
 				iter = m_users.erase(iter);
 				return;
 			}
 		}
+		
 	}
 }
 

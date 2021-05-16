@@ -3,6 +3,7 @@
 #include "Album.h"
 #include "User.h"
 #include "IDataAccess.h"
+#include "sqlite3.h"
 
 class MemoryAccess : public IDataAccess
 {
@@ -46,15 +47,22 @@ public:
 	std::list<Picture> getTaggedPicturesOfUser(const User& user) override;
 
 	bool open() override;
-	void close() override {};
+	void close() override
+	{
+		sqlite3_close(db);
+	};
 	void clear() override;
-
+	auto getAlbumIfExists(const std::string& albumName);
 private:
 	std::list<Album> m_albums;
 	std::list<User> m_users;
 
-	auto getAlbumIfExists(const std::string& albumName);
+	
 
 	Album createDummyAlbum(const User& user);
 	void cleanUserData(const User& userId);
+
+	bool createTable(std::string sqlStatement, sqlite3* db);
+
+	sqlite3* db;
 };
